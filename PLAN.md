@@ -59,3 +59,4 @@
 - 1.4: on a view too narrow for the popup to fit on either side of its pin, such as a phone, the popup is centred across the view and sits just under the pin, or just above it near the bottom edge.
 - 1.5: below 768 px, with the sidebar open over the canvas, a new comment box could open underneath it. On a narrow screen the two are now never shown together: starting a comment or opening a pin closes the sidebar, and opening the sidebar closes whatever is open on the canvas.
 - 1.5: a row in the list now says "edited" after the age when the thread's first comment was edited. Only the word; the time of the edit stays in the popup. An edited reply does not show in the row.
+- 1.5: the lowest zoom is now 20%, up from 10%. It looks better zoomed out, where the dot grid at 10% read as a grey wash. The brief sets no zoom limits.

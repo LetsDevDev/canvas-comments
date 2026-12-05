@@ -75,8 +75,8 @@ describe("wheel", () => {
 describe("zoom limits", () => {
   const cursor = { x: 730, y: 110 };
 
-  test("the limits are 10% and 800%", () => {
-    expect(MIN_ZOOM).toBe(0.1);
+  test("the limits are 20% and 800%", () => {
+    expect(MIN_ZOOM).toBe(0.2);
     expect(MAX_ZOOM).toBe(8);
   });
 

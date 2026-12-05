@@ -1,6 +1,6 @@
 import type { Camera, Point, View } from "./types";
 
-export const MIN_ZOOM = 0.1;
+export const MIN_ZOOM = 0.2;
 export const MAX_ZOOM = 8;
 
 // How strongly Ctrl/Cmd + wheel zooms. A delta of 1 changes the zoom by about 1%.
