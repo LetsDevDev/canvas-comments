@@ -26,6 +26,8 @@ function Row({ thread, items, now }: RowProps) {
     <li className="flex flex-col gap-1 border-t border-stone-200 py-3">
       <div className="text-[12px] text-stone-500">
         {authorName(first.authorId)} · {formatAge(first.createdAt, now)}
+        {/* Only the word. When it was edited is shown in the popup. */}
+        {first.editedAt !== undefined && " · edited"}
         {thread.resolved && " · resolved"}
       </div>
       {/* truncate keeps it to one line and ends it with "…". */}
