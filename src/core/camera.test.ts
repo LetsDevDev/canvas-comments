@@ -1,0 +1,112 @@
+import { describe, expect, test } from "vitest";
+import {
+  MAX_ZOOM,
+  MIN_ZOOM,
+  applyWheel,
+  canvasToScreen,
+  panBy,
+  screenToCanvas,
+  zoomAt,
+} from "./camera";
+import type { Camera, Point, View } from "./types";
+
+const view: View = { width: 1000, height: 600 };
+
+// A wheel event with nothing set. Each test overrides what it needs.
+const wheel = { deltaX: 0, deltaY: 0, ctrlKey: false, metaKey: false, x: 0, y: 0 };
+
+function expectSamePoint(actual: Point, expected: Point) {
+  expect(actual.x).toBeCloseTo(expected.x);
+  expect(actual.y).toBeCloseTo(expected.y);
+}
+
+describe("canvas to screen", () => {
+  test("camera (0, 0) zoom 1: canvas (100, 50) is screen (600, 250)", () => {
+    const camera: Camera = { x: 0, y: 0, zoom: 1 };
+    expect(canvasToScreen(camera, view, { x: 100, y: 50 })).toEqual({ x: 600, y: 250 });
+  });
+
+  test("camera (40, -20) zoom 0.5: canvas (-160, 80) is screen (400, 250)", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 0.5 };
+    expect(canvasToScreen(camera, view, { x: -160, y: 80 })).toEqual({ x: 400, y: 250 });
+  });
+
+  test("screen to canvas is the reverse", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 0.5 };
+    expect(screenToCanvas(camera, view, { x: 400, y: 250 })).toEqual({ x: -160, y: 80 });
+  });
+});
+
+describe("zoom toward the cursor", () => {
+  test("the canvas point under the cursor before is still under it after", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 1 };
+    const cursor = { x: 730, y: 110 };
+    const before = screenToCanvas(camera, view, cursor);
+
+    const zoomed = zoomAt(camera, view, cursor, 2.5);
+
+    expect(zoomed.zoom).toBe(2.5);
+    expectSamePoint(screenToCanvas(zoomed, view, cursor), before);
+  });
+});
+
+describe("wheel", () => {
+  test("a plain wheel event changes only the position", () => {
+    const camera: Camera = { x: 0, y: 0, zoom: 2 };
+    const next = applyWheel(camera, view, { ...wheel, deltaX: 20, deltaY: 40 });
+    expect(next).toEqual({ x: 10, y: -20, zoom: 2 });
+  });
+
+  test.each(["ctrlKey", "metaKey"] as const)("with %s it zooms at the cursor", (key) => {
+    const camera: Camera = { x: 40, y: -20, zoom: 1 };
+    const cursor = { x: 200, y: 450 };
+    const before = screenToCanvas(camera, view, cursor);
+
+    const zoomedIn = applyWheel(camera, view, { ...wheel, ...cursor, deltaY: -10, [key]: true });
+    const zoomedOut = applyWheel(camera, view, { ...wheel, ...cursor, deltaY: 10, [key]: true });
+
+    expect(zoomedIn.zoom).toBeGreaterThan(1);
+    expect(zoomedOut.zoom).toBeLessThan(1);
+    expectSamePoint(screenToCanvas(zoomedIn, view, cursor), before);
+    expectSamePoint(screenToCanvas(zoomedOut, view, cursor), before);
+  });
+});
+
+describe("zoom limits", () => {
+  const cursor = { x: 730, y: 110 };
+
+  test("the limits are 10% and 800%", () => {
+    expect(MIN_ZOOM).toBe(0.1);
+    expect(MAX_ZOOM).toBe(8);
+  });
+
+  test("zoom never leaves its limits", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 1 };
+    expect(zoomAt(camera, view, cursor, 100).zoom).toBe(MAX_ZOOM);
+    expect(zoomAt(camera, view, cursor, 0.001).zoom).toBe(MIN_ZOOM);
+  });
+
+  test("hitting a limit does not shift the camera", () => {
+    const atMax: Camera = { x: 40, y: -20, zoom: MAX_ZOOM };
+    const atMin: Camera = { x: 40, y: -20, zoom: MIN_ZOOM };
+
+    expect(zoomAt(atMax, view, cursor, 100)).toEqual(atMax);
+    expect(zoomAt(atMin, view, cursor, 0.001)).toEqual(atMin);
+    expect(applyWheel(atMax, view, { ...wheel, ...cursor, deltaY: -50, ctrlKey: true })).toEqual(atMax);
+    expect(applyWheel(atMin, view, { ...wheel, ...cursor, deltaY: 50, ctrlKey: true })).toEqual(atMin);
+  });
+});
+
+// Not in the step's list. Added because dragging uses panBy with the movement reversed.
+describe("drag", () => {
+  test("the canvas point grabbed stays under the pointer", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 2 };
+    const pressed = { x: 300, y: 200 };
+    const released = { x: 380, y: 150 };
+    const grabbed = screenToCanvas(camera, view, pressed);
+
+    const dragged = panBy(camera, pressed.x - released.x, pressed.y - released.y);
+
+    expectSamePoint(screenToCanvas(dragged, view, released), grabbed);
+  });
+});

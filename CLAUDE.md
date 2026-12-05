@@ -8,6 +8,7 @@ A canvas commenting tool: a pan-and-zoom canvas with comment threads pinned to c
 - React Three Fiber and drei for the canvas. Tailwind for everything else. Vitest for tests.
 - No shadcn/ui, no Playwright.
 - Node 22 (see .nvmrc) and npm.
+- See AGENTS.md: this Next.js version differs from older ones. Read the bundled docs in `node_modules/next/dist/docs/` before using a Next.js API.
 
 ## Folders
 
@@ -34,6 +35,7 @@ A canvas commenting tool: a pan-and-zoom canvas with comment threads pinned to c
 - One spacing scale: 4, 8, 12, 16 px.
 - Two text sizes.
 - Hairline borders, no shadows, no colour.
+- After every step that adds UI: put the running app next to the reference picture, list what differs in spacing, type, borders and colour, and let Marcus judge. A check for taste, not a pixel match.
 
 ## Code style
 
