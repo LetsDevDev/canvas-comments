@@ -35,10 +35,12 @@ export function addThread(threads: Thread[], thread: NewThread): Thread[] {
 export function addReply(threads: Thread[], threadId: string, reply: NewComment): Thread[] {
   if (isBlank(reply.text)) return threads;
 
+  // A resolved thread is read-only.
+  const target = threads.find((thread) => thread.id === threadId);
+  if (!target || target.resolved) return threads;
+
   return threads.map((thread) =>
-    thread.id === threadId
-      ? { ...thread, comments: [...thread.comments, toComment(reply)] }
-      : thread,
+    thread === target ? { ...thread, comments: [...thread.comments, toComment(reply)] } : thread,
   );
 }
 
@@ -51,21 +53,36 @@ export function editComment(
 ): Thread[] {
   if (isBlank(text)) return threads;
 
+  // A resolved thread is read-only.
+  const target = threads.find((thread) => thread.id === threadId);
+  if (!target || target.resolved) return threads;
+
   const newText = text.trim();
-  const current = threads
-    .find((thread) => thread.id === threadId)
-    ?.comments.find((comment) => comment.id === commentId);
+  const current = target.comments.find((comment) => comment.id === commentId);
   // Nothing to edit, or nothing changed: do not mark the comment as edited.
   if (!current || current.text === newText) return threads;
 
   return threads.map((thread) =>
-    thread.id === threadId
+    thread === target
       ? {
           ...thread,
           comments: thread.comments.map((comment) =>
-            comment.id === commentId ? { ...comment, text: newText, editedAt } : comment,
+            comment === current ? { ...comment, text: newText, editedAt } : comment,
           ),
         }
       : thread,
   );
+}
+
+// Resolved or open belongs to the whole thread, not to a single comment.
+function setResolved(threads: Thread[], threadId: string, resolved: boolean): Thread[] {
+  return threads.map((thread) => (thread.id === threadId ? { ...thread, resolved } : thread));
+}
+
+export function resolveThread(threads: Thread[], threadId: string): Thread[] {
+  return setResolved(threads, threadId, true);
+}
+
+export function reopenThread(threads: Thread[], threadId: string): Thread[] {
+  return setResolved(threads, threadId, false);
 }

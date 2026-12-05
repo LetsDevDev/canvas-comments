@@ -5,7 +5,7 @@
 - [x] 1.1 Canvas, camera, one pin
 - [x] 1.2 Comments: draft, popup, reply, edit
 - [x] 1.3 The five items
-- [ ] 1.4 List, filter, resolve
+- [x] 1.4 List, filter, resolve
 - [ ] 1.5 Check part 1
 
 ## Part 2: additive, in this order
@@ -21,7 +21,7 @@
 - [ ] F to fit
 - [ ] Unread indicator
 - [ ] Figma/Miro wheel switch
-- [ ] Collapsible sidebar
+- [x] Collapsible sidebar
 - [ ] Touch pinch and phone layout
 
 ## Found along the way
@@ -49,3 +49,12 @@
 - 1.3: the cards and the drawing are HTML and always sit under the 3D scene. A model placed over a card would draw on top of it. Nothing overlaps in the current layout.
 - 1.3: the models' tilt (0.45 and 0.5 radians) and the two lights (1.3 and 2.0) were picked by eye against the reference picture.
 - 1.3: the models appear a moment after the rest of the page, while their files download. Nothing is shown in their place, as the step asks.
+- 1.4: posting a comment while the filter is on Resolved switches the filter to All, so the new thread does not vanish.
+- 1.4: when threads exist but none match the filter, the list says "No open comments." or "No resolved comments."
+- 1.4: switching the filter closes an open popup whose thread is no longer shown. Reopening a thread while on Resolved makes it leave the list and the canvas.
+- 1.4: a resolved row is grey with the word "resolved" on the Resolved filter too, not only on All.
+- 1.4: rows show the age as plain text, without the hover tooltip the popup has.
+- 1.4: the sidebar slides in and out on every screen size, from a "Comments" button in the canvas's top right corner and a Close button in the sidebar. It starts open from 768 px up and closed below. Wide, it sits beside the canvas, which grows when the sidebar leaves; narrow, it slides over the canvas.
+- 1.4: a pinch over the sidebar does nothing, so it cannot zoom the browser page.
+- 1.4: on a view too narrow for the popup to fit on either side of its pin, such as a phone, the popup is centred across the view and sits just under the pin, or just above it near the bottom edge.
+- 1.5: below 768 px, with the sidebar open over the canvas, a new comment box could open underneath it. On a narrow screen the two are now never shown together: starting a comment or opening a pin closes the sidebar, and opening the sidebar closes whatever is open on the canvas.

@@ -3,8 +3,10 @@ import { formatAge } from "@/core/age";
 import { popupDirection, popupSide } from "@/core/popup";
 import { isBlank } from "@/core/threads";
 import type { Comment, Point, Thread, View } from "@/core/types";
+import { CheckIcon } from "./CheckIcon";
 import { Composer, isSubmitKey } from "./Composer";
 import { PIN_SIZE } from "./Pins";
+import { Tooltip } from "./Tooltip";
 import { authorName } from "./author";
 import { useElementSize } from "./useElementSize";
 
@@ -15,6 +17,8 @@ const RISE_ABOVE_PIN = 16;
 // From the pin's centre to the popup's near edge, and to its far edge.
 const NEAR_EDGE = PIN_SIZE / 2 + GAP_FROM_PIN;
 const FAR_EDGE = NEAR_EDGE + POPUP_WIDTH;
+// The least space kept between a centred popup and the sides of a very narrow view.
+const EDGE_MARGIN = 8;
 
 type ShellProps = {
   // The pin's centre in screen pixels.
@@ -25,21 +29,31 @@ type ShellProps = {
 
 // The white box shared by the draft and the thread. It opens to the right of the
 // pin and downward, and switches to the left or upward when it would otherwise
-// run past the edge of the view.
+// run past the edge of the view. On a view too narrow for either side, such as a
+// phone, it is centred across the view and sits under the pin, or above it.
 function PopupShell({ pin, view, children }: ShellProps) {
   const ref = useRef<HTMLDivElement>(null);
   // The height depends on the text, so it is measured. Zero until the first measurement.
   const height = useElementSize(ref)?.height ?? 0;
 
   const side = popupSide(pin.x, FAR_EDGE, view.width);
-  const left = side === "right" ? pin.x + NEAR_EDGE : pin.x - FAR_EDGE;
+  const beside = side !== "middle";
+  // Only a view narrower than the popup itself makes it any narrower.
+  const width = Math.min(POPUP_WIDTH, view.width - 2 * EDGE_MARGIN);
 
-  const top = pin.y - RISE_ABOVE_PIN;
-  const direction = popupDirection(top, height, view.height);
-  // Upward is the mirror image: the bottom edge sits as far below the pin's centre
-  // as the top edge otherwise sits above it, and the popup grows up from there.
+  let left = (view.width - width) / 2;
+  if (side === "right") left = pin.x + NEAR_EDGE;
+  if (side === "left") left = pin.x - FAR_EDGE;
+
+  // Where the top edge goes when the popup opens downward, and where the bottom
+  // edge goes when it opens upward. Beside the pin the two overlap the pin's row
+  // and mirror each other. In the middle the popup must clear the pin instead.
+  const topWhenDown = beside ? pin.y - RISE_ABOVE_PIN : pin.y + NEAR_EDGE;
+  const bottomWhenUp = beside ? pin.y + RISE_ABOVE_PIN : pin.y - NEAR_EDGE;
+
+  const direction = popupDirection(topWhenDown, height, view.height);
   const vertical =
-    direction === "down" ? { top } : { bottom: view.height - (pin.y + RISE_ABOVE_PIN) };
+    direction === "down" ? { top: topWhenDown } : { bottom: view.height - bottomWhenUp };
 
   return (
     <div
@@ -48,7 +62,7 @@ function PopupShell({ pin, view, children }: ShellProps) {
       // Keep presses inside the popup from reaching the canvas, where they would pan or close it.
       onPointerDown={(event) => event.stopPropagation()}
       className="absolute flex flex-col gap-3 rounded-md border border-stone-300 bg-white p-3 text-[13px] select-text"
-      style={{ left, ...vertical, width: POPUP_WIDTH }}
+      style={{ left, ...vertical, width }}
     >
       {children}
     </div>
@@ -56,19 +70,12 @@ function PopupShell({ pin, view, children }: ShellProps) {
 }
 
 // "2 h ago", with the exact date and time in a tooltip on hover.
-// The tooltip is our own, shown with CSS alone, because the browser's built-in
-// one (the title attribute) waits about a second before it appears.
 function Age({ at, now }: { at: number; now: number }) {
   const date = new Date(at);
   return (
     <time dateTime={date.toISOString()} className="group relative cursor-help">
       {formatAge(at, now)}
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden rounded-md border border-stone-300 bg-white px-2 py-1 whitespace-nowrap text-stone-800 select-none group-hover:block"
-      >
-        {date.toLocaleString()}
-      </span>
+      <Tooltip>{date.toLocaleString()}</Tooltip>
     </time>
   );
 }
@@ -101,7 +108,8 @@ function CommentView({ comment, now, editable, onEdit }: CommentProps) {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="text-[12px] text-stone-500">
+      {/* pr-6 keeps the line clear of the resolve button in the popup's corner. */}
+      <div className="pr-6 text-[12px] text-stone-500">
         {authorName(comment.authorId)} · <Age at={comment.createdAt} now={now} />
         {comment.editedAt !== undefined && (
           <>
@@ -146,9 +154,13 @@ type ThreadProps = {
   currentUserId: string;
   onReply: (text: string) => void;
   onEdit: (commentId: string, text: string) => void;
+  onResolve: () => void;
+  onReopen: () => void;
 };
 
-// A thread: its comments, each editable by its author with a click on the text, and a reply box.
+// A thread. While it is open: its comments, each editable by its author with a
+// click on the text, a reply box, and a resolve button in the corner. Once
+// resolved it is read-only: the comments and a Reopen button.
 export function ThreadPopup({
   thread,
   pin,
@@ -157,19 +169,44 @@ export function ThreadPopup({
   currentUserId,
   onReply,
   onEdit,
+  onResolve,
+  onReopen,
 }: ThreadProps) {
   return (
     <PopupShell pin={pin} view={view}>
+      {!thread.resolved && (
+        <button
+          type="button"
+          onClick={onResolve}
+          aria-label="Resolve"
+          className="group absolute top-2 right-2 p-1 text-stone-500"
+        >
+          <CheckIcon className="size-4" />
+          <Tooltip align="right">Resolve</Tooltip>
+        </button>
+      )}
+
       {thread.comments.map((comment) => (
         <CommentView
           key={comment.id}
           comment={comment}
           now={now}
-          editable={comment.authorId === currentUserId}
+          editable={!thread.resolved && comment.authorId === currentUserId}
           onEdit={(text) => onEdit(comment.id, text)}
         />
       ))}
-      <Composer placeholder="Reply" label="Reply" onSubmit={onReply} />
+
+      {thread.resolved ? (
+        <button
+          type="button"
+          onClick={onReopen}
+          className="self-start rounded-md border border-stone-300 px-2 py-1"
+        >
+          Reopen
+        </button>
+      ) : (
+        <Composer placeholder="Reply" label="Reply" onSubmit={onReply} />
+      )}
     </PopupShell>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addReply, addThread, editComment } from "./threads";
+import { addReply, addThread, editComment, reopenThread, resolveThread } from "./threads";
 import type { Thread } from "./types";
 
 // One thread with one comment, as the first test leaves it.
@@ -98,5 +98,36 @@ describe("blank text is refused and the list comes back unchanged", () => {
   test.each(["", "   "])("edit with %j", (text) => {
     const before = oneThread();
     expect(editComment(before, "t1", "c1", text, 3000)).toBe(before);
+  });
+});
+
+describe("resolve and reopen", () => {
+  test("resolve marks the whole thread as resolved", () => {
+    const resolved = resolveThread(oneThread(), "t1");
+    expect(resolved[0].resolved).toBe(true);
+  });
+
+  test("resolve then reopen gives back the original thread", () => {
+    const original = oneThread();
+    const roundTrip = reopenThread(resolveThread(original, "t1"), "t1");
+    expect(roundTrip).toStrictEqual(original);
+  });
+});
+
+describe("a resolved thread is read-only", () => {
+  const resolved = resolveThread(oneThread(), "t1");
+
+  test("a reply is refused", () => {
+    const after = addReply(resolved, "t1", {
+      id: "c2",
+      authorId: "anna",
+      text: "Second",
+      createdAt: 2000,
+    });
+    expect(after).toBe(resolved);
+  });
+
+  test("an edit is refused", () => {
+    expect(editComment(resolved, "t1", "c1", "Changed", 3000)).toBe(resolved);
   });
 });

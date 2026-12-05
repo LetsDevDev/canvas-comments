@@ -33,3 +33,19 @@ test("opens upward when it would cross the bottom edge", () => {
   expect(popupDirection(401, 200, viewHeight)).toBe("up");
   expect(popupDirection(580, 60, viewHeight)).toBe("up");
 });
+
+// A phone-sized view, 375 px wide. The popup still reaches 303 px from its pin.
+const narrowWidth = 375;
+
+test("on a narrow view it still opens to the right or the left when that side has room", () => {
+  expect(popupSide(50, reach, narrowWidth)).toBe("right");
+  expect(popupSide(72, reach, narrowWidth)).toBe("right"); // ends exactly at the right edge
+  expect(popupSide(303, reach, narrowWidth)).toBe("left"); // starts exactly at the left edge
+  expect(popupSide(350, reach, narrowWidth)).toBe("left");
+});
+
+test("it goes in the middle when neither side has room", () => {
+  expect(popupSide(73, reach, narrowWidth)).toBe("middle");
+  expect(popupSide(200, reach, narrowWidth)).toBe("middle");
+  expect(popupSide(302, reach, narrowWidth)).toBe("middle");
+});
