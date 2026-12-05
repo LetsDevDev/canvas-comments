@@ -3,7 +3,8 @@ import type { Comment, Thread } from "./types";
 // What the caller supplies for a new comment. Ids and times come from outside,
 // so these functions stay pure and the tests can set them.
 export type NewComment = { id: string; authorId: string; text: string; createdAt: number };
-export type NewThread = { id: string; x: number; y: number; comment: NewComment };
+// itemId: the item the thread was started on. Left out for a thread on empty canvas.
+export type NewThread = { id: string; x: number; y: number; itemId?: string; comment: NewComment };
 
 export function isBlank(text: string): boolean {
   return text.trim() === "";
@@ -25,6 +26,8 @@ export function addThread(threads: Thread[], thread: NewThread): Thread[] {
     y: thread.y,
     resolved: false,
     comments: [toComment(thread.comment)],
+    // Only present when there is an item, so a thread on empty canvas has no itemId key at all.
+    ...(thread.itemId !== undefined && { itemId: thread.itemId }),
   };
   return [...threads, created];
 }

@@ -1,4 +1,3 @@
-// Colours as hex, for the two places that cannot use a Tailwind class:
-// the WebGL scene and the dot grid's CSS gradient.
-export const WHITE = "#ffffff";
+// A colour as hex, for the one place that cannot use a Tailwind class:
+// the dot grid's CSS gradient.
 export const STONE_300 = "#d6d3d1"; // Tailwind stone-300: borders and dots

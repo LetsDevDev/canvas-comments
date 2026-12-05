@@ -7,6 +7,7 @@ export type View = { width: number; height: number };
 // x, y: the canvas point at the centre of the view. zoom 1 means one canvas unit is one pixel.
 export type Camera = { x: number; y: number; zoom: number };
 
+// x, y: the item's centre in canvas units.
 export type Item = {
   id: string;
   kind: "card" | "image" | "model";
@@ -15,6 +16,8 @@ export type Item = {
   width: number;
   height: number;
   title: string;
+  // The file an image or a model is loaded from. A card has none.
+  src?: string;
 };
 
 // The first comment is the original, the rest are replies.

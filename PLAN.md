@@ -4,7 +4,7 @@
 - [x] 1.0 Scaffold, deploy, rules
 - [x] 1.1 Canvas, camera, one pin
 - [x] 1.2 Comments: draft, popup, reply, edit
-- [ ] 1.3 The five items
+- [x] 1.3 The five items
 - [ ] 1.4 List, filter, resolve
 - [ ] 1.5 Check part 1
 
@@ -43,3 +43,9 @@
 - 1.2: the zoom indicator is drawn on top of an open popup. They only meet in a narrow window.
 - 1.2: the dot grid disappeared at low zoom on a normal (non-retina) screen in Firefox on Ubuntu, because a dot shrank to a fraction of a pixel. The dot's radius now never goes below 0.5 px on screen; the gap still scales with zoom. To be checked on both machines.
 - 1.2, after the push: the exact time on hover used the browser's built-in tooltip, which waits about a second, and the cursor over it was a text cursor. It is now our own instant tooltip with the help cursor.
+- 1.3: an item's x, y is its centre. This settles the 1.1 question.
+- 1.3: a thread's label reads "on" plus the item's title ("on Drawing MCH-M04-08"), or "on canvas". The step text gave the bare title; the picture shows it with "on".
+- 1.3: a click finds its item by rectangle. For a model that is the item's rectangle, not the model's outline, so a click beside the hex nut but inside its rectangle still attaches to it.
+- 1.3: the cards and the drawing are HTML and always sit under the 3D scene. A model placed over a card would draw on top of it. Nothing overlaps in the current layout.
+- 1.3: the models' tilt (0.45 and 0.5 radians) and the two lights (1.3 and 2.0) were picked by eye against the reference picture.
+- 1.3: the models appear a moment after the rest of the page, while their files download. Nothing is shown in their place, as the step asks.

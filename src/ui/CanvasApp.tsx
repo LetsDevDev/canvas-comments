@@ -3,9 +3,11 @@
 import { use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
 import { canvasToScreen, screenToCanvas, zoomAt } from "@/core/camera";
+import { ITEMS, itemAt } from "@/core/items";
 import { addReply, addThread, editComment, type NewComment } from "@/core/threads";
 import type { Camera, Point, Thread, View } from "@/core/types";
 import { DotGrid } from "./DotGrid";
+import { ItemsLayer } from "./ItemsLayer";
 import { Pin, Pins } from "./Pins";
 import { Scene } from "./Scene";
 import { DraftPopup, ThreadPopup } from "./ThreadPopup";
@@ -21,8 +23,10 @@ const ZOOM_BUTTON_STEP = 1.25;
 // Until users exist in step 2.1, Anna writes everything.
 const CURRENT_USER_ID = "anna";
 
-// What is open on the canvas: a comment being written at a canvas point, or a posted thread.
-type Open = { kind: "draft"; point: Point } | { kind: "thread"; id: string };
+// A comment being written: its canvas point, and the item under that point if there is one.
+type Draft = { kind: "draft"; point: Point; itemId?: string };
+// What is open on the canvas: a draft, or a posted thread.
+type Open = Draft | { kind: "thread"; id: string };
 
 function newComment(text: string): NewComment {
   return { id: crypto.randomUUID(), authorId: CURRENT_USER_ID, text, createdAt: Date.now() };
@@ -50,7 +54,8 @@ export default function CanvasApp() {
         setOpen(null);
         return;
       }
-      setOpen({ kind: "draft", point: screenToCanvas(camera, clickView, point) });
+      const canvasPoint = screenToCanvas(camera, clickView, point);
+      setOpen({ kind: "draft", point: canvasPoint, itemId: itemAt(ITEMS, canvasPoint)?.id });
     },
     onPinClick: (threadId) => {
       const isAlreadyOpen = open?.kind === "thread" && open.id === threadId;
@@ -68,9 +73,12 @@ export default function CanvasApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  function postDraft(point: Point, text: string) {
+  function postDraft(draft: Draft, text: string) {
     const id = crypto.randomUUID();
-    setThreads(addThread(threads, { id, x: point.x, y: point.y, comment: newComment(text) }));
+    const { point, itemId } = draft;
+    setThreads(
+      addThread(threads, { id, x: point.x, y: point.y, itemId, comment: newComment(text) }),
+    );
     // Keep the new thread open, so the comment just posted stays in view.
     setOpen({ kind: "thread", id });
   }
@@ -89,7 +97,8 @@ export default function CanvasApp() {
     // when a text box outside it gets focus, which would shove the whole canvas sideways.
     <div ref={surfaceRef} className="relative h-full touch-none overflow-clip select-none" {...input}>
       {view && <DotGrid camera={camera} view={view} />}
-      <Scene camera={camera} />
+      {view && <ItemsLayer items={ITEMS} camera={camera} view={view} />}
+      <Scene camera={camera} items={ITEMS} />
       {view && <Pins threads={threads} camera={camera} view={view} />}
 
       {view && open?.kind === "draft" && (
@@ -101,7 +110,7 @@ export default function CanvasApp() {
           <DraftPopup
             pin={canvasToScreen(camera, view, open.point)}
             view={view}
-            onPost={(text) => postDraft(open.point, text)}
+            onPost={(text) => postDraft(open, text)}
           />
         </>
       )}
