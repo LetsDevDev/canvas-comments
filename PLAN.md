@@ -42,3 +42,4 @@
 - 1.2: the zoom could turn into "NaN%" and stay that way. It showed up once during an automated browser check, never in the hand check. A pinch event without a scale number is one way to cause it; what caused it that time is not known. The camera functions now ignore any bad number, with tests. The 1.1 code on the live site has the gap until this step is pushed.
 - 1.2: the zoom indicator is drawn on top of an open popup. They only meet in a narrow window.
 - 1.2: the dot grid disappeared at low zoom on a normal (non-retina) screen in Firefox on Ubuntu, because a dot shrank to a fraction of a pixel. The dot's radius now never goes below 0.5 px on screen; the gap still scales with zoom. To be checked on both machines.
+- 1.2, after the push: the exact time on hover used the browser's built-in tooltip, which waits about a second, and the cursor over it was a text cursor. It is now our own instant tooltip with the help cursor.

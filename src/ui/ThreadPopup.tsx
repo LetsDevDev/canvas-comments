@@ -55,12 +55,20 @@ function PopupShell({ pin, view, children }: ShellProps) {
   );
 }
 
-// "2 h ago", with the exact date and time on hover.
+// "2 h ago", with the exact date and time in a tooltip on hover.
+// The tooltip is our own, shown with CSS alone, because the browser's built-in
+// one (the title attribute) waits about a second before it appears.
 function Age({ at, now }: { at: number; now: number }) {
   const date = new Date(at);
   return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString()}>
+    <time dateTime={date.toISOString()} className="group relative cursor-help">
       {formatAge(at, now)}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-0 mb-1 hidden rounded-md border border-stone-300 bg-white px-2 py-1 whitespace-nowrap text-stone-800 select-none group-hover:block"
+      >
+        {date.toLocaleString()}
+      </span>
     </time>
   );
 }
