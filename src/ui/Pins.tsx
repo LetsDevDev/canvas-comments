@@ -1,25 +1,42 @@
 import { canvasToScreen } from "@/core/camera";
-import type { Camera, Thread, View } from "@/core/types";
+import type { Camera, Point, Thread, View } from "@/core/types";
+import { authorInitial } from "./author";
+
+// A pin's diameter in screen pixels, the same at every zoom.
+export const PIN_SIZE = 22;
+
+type PinProps = {
+  // The pin's centre in screen pixels.
+  position: Point;
+  initial: string;
+  // Set for a posted thread, so a click on the pin can open it. A draft's pin has none.
+  threadId?: string;
+};
+
+export function Pin({ position, initial, threadId }: PinProps) {
+  return (
+    <div
+      data-pin={threadId}
+      className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-stone-800 text-[12px] font-medium text-white"
+      style={{ left: position.x, top: position.y, width: PIN_SIZE, height: PIN_SIZE }}
+    >
+      {initial}
+    </div>
+  );
+}
 
 type Props = { threads: Thread[]; camera: Camera; view: View };
 
 // One pin per thread, as plain HTML on top of the canvas. Each pin is placed with
 // the same canvas-to-screen conversion the tests cover, so it stays on its canvas
-// point while keeping a fixed 22 px size at every zoom.
+// point while keeping a fixed size at every zoom.
 export function Pins({ threads, camera, view }: Props) {
-  return threads.map((thread) => {
-    const position = canvasToScreen(camera, view, thread);
-    const initial = thread.comments[0].authorId.charAt(0).toUpperCase();
-
-    return (
-      <div
-        key={thread.id}
-        data-pin
-        className="absolute flex size-[22px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-stone-800 text-[12px] font-medium text-white"
-        style={{ left: position.x, top: position.y }}
-      >
-        {initial}
-      </div>
-    );
-  });
+  return threads.map((thread) => (
+    <Pin
+      key={thread.id}
+      threadId={thread.id}
+      position={canvasToScreen(camera, view, thread)}
+      initial={authorInitial(thread.comments[0].authorId)}
+    />
+  ));
 }

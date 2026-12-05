@@ -37,6 +37,9 @@ export function screenToCanvas(camera: Camera, view: View, point: Point): Point 
 
 // Moves the camera by a distance in screen pixels: right for positive dx, down for positive dy.
 export function panBy(camera: Camera, dx: number, dy: number): Camera {
+  // A bad number from an input event must not reach the camera: NaN would stick for good.
+  if (Number.isNaN(dx) || Number.isNaN(dy)) return camera;
+
   return {
     ...camera,
     x: camera.x + dx / camera.zoom,
@@ -46,6 +49,8 @@ export function panBy(camera: Camera, dx: number, dy: number): Camera {
 
 // Sets the zoom and moves the camera so the canvas point under the cursor stays under it.
 export function zoomAt(camera: Camera, view: View, cursor: Point, zoom: number): Camera {
+  if (Number.isNaN(zoom)) return camera;
+
   const newZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
   // Already at a limit: return the camera untouched so it cannot drift.
   if (newZoom === camera.zoom) return camera;

@@ -3,7 +3,7 @@
 ## Part 1: the brief's core
 - [x] 1.0 Scaffold, deploy, rules
 - [x] 1.1 Canvas, camera, one pin
-- [ ] 1.2 Comments: draft, popup, reply, edit
+- [x] 1.2 Comments: draft, popup, reply, edit
 - [ ] 1.3 The five items
 - [ ] 1.4 List, filter, resolve
 - [ ] 1.5 Check part 1
@@ -34,3 +34,11 @@
 - 1.1: the pins and the dot grid are HTML and the box is WebGL. Whether the box trails them by a frame during a fast pan is for the hand check.
 - 1.1: the console shows "THREE.Clock has been deprecated". It comes from inside React Three Fiber, not from this code.
 - 1.1: a middle click pans but never drops a pin. A click on an existing pin does nothing until 1.2.
+- 1.2: a pin cannot be reached with the keyboard. Clicks are detected on the canvas surface, so a pin is a plain element, not a button.
+- 1.2: the popup has no height limit and no scroll of its own. A wheel over it pans the canvas.
+- 1.2: the popup opens to the left of its pin when the right side would cross the edge of the view, and upward when it would cross the bottom edge. A popup taller than the space above its pin still runs past the top. The canvas can no longer be scrolled by a focused text box.
+- 1.2: the text boxes grow with their text through the CSS property `field-sizing`. As far as I know Firefox does not support it yet; there the box stays one line and scrolls. Not checked in Firefox.
+- 1.2: text is trimmed when saved, and saving an edit with the same text does not mark the comment as edited. Neither was in the step's expected values.
+- 1.2: the zoom could turn into "NaN%" and stay that way. It showed up once during an automated browser check, never in the hand check. A pinch event without a scale number is one way to cause it; what caused it that time is not known. The camera functions now ignore any bad number, with tests. The 1.1 code on the live site has the gap until this step is pushed.
+- 1.2: the zoom indicator is drawn on top of an open popup. They only meet in a narrow window.
+- 1.2: the dot grid disappeared at low zoom on a normal (non-retina) screen in Firefox on Ubuntu, because a dot shrank to a fraction of a pixel. The dot's radius now never goes below 0.5 px on screen; the gap still scales with zoom. To be checked on both machines.

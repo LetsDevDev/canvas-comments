@@ -13,8 +13,9 @@ import type { Camera, Point, View } from "@/core/types";
 // A mouse wheel on some browsers reports lines, not pixels. One line is about this many pixels.
 const WHEEL_LINE_PIXELS = 16;
 
-// Safari's own pinch event. It is not in the TypeScript DOM types.
-type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
+// Safari's own pinch event. It is not in the TypeScript DOM types, and other
+// browsers do not have it, so every field is treated as possibly missing.
+type GestureEvent = Event & { scale?: number; clientX?: number; clientY?: number };
 
 // One press of a pointer, from down to up.
 type Press = {
@@ -22,7 +23,8 @@ type Press = {
   last: Point;
   button: number;
   dragging: boolean;
-  onPin: boolean;
+  // The thread whose pin the press started on, if any.
+  pinThreadId: string | null;
 };
 
 type Options = {
@@ -30,6 +32,8 @@ type Options = {
   setCamera: Dispatch<SetStateAction<Camera>>;
   // A left click on the canvas itself, not on a pin. The point is in screen pixels.
   onCanvasClick: (point: Point, view: View) => void;
+  // A left click on a thread's pin.
+  onPinClick: (threadId: string) => void;
   // The cursor in screen pixels, or null when it leaves the canvas.
   onCursorMove: (point: Point | null) => void;
 };
@@ -45,7 +49,13 @@ function locate(element: HTMLElement, event: { clientX: number; clientY: number 
 
 // Turns wheel, pinch and pointer events on the canvas into camera changes and clicks.
 // All the arithmetic lives in core; this file only reads events.
-export function useCanvasInput({ surfaceRef, setCamera, onCanvasClick, onCursorMove }: Options) {
+export function useCanvasInput({
+  surfaceRef,
+  setCamera,
+  onCanvasClick,
+  onPinClick,
+  onCursorMove,
+}: Options) {
   const press = useRef<Press | null>(null);
 
   // Wheel and pinch need native listeners: React's own wheel listener is passive,
@@ -76,10 +86,12 @@ export function useCanvasInput({ surfaceRef, setCamera, onCanvasClick, onCursorM
     }
     function onGestureChange(event: Event) {
       event.preventDefault();
-      const gesture = event as GestureEvent;
-      const change = gesture.scale / lastScale;
-      lastScale = gesture.scale;
-      const { view, point } = locate(surface!, gesture);
+      const { scale, clientX, clientY } = event as GestureEvent;
+      if (scale === undefined || clientX === undefined || clientY === undefined) return;
+
+      const change = scale / lastScale;
+      lastScale = scale;
+      const { view, point } = locate(surface!, { clientX, clientY });
       setCamera((camera) => zoomAt(camera, view, point, camera.zoom * change));
     }
 
@@ -100,12 +112,13 @@ export function useCanvasInput({ surfaceRef, setCamera, onCanvasClick, onCursorM
     // Capture keeps the drag going when the pointer leaves the canvas.
     event.currentTarget.setPointerCapture(event.pointerId);
     const { point } = locate(event.currentTarget, event);
+    const pin = (event.target as Element).closest("[data-pin]");
     press.current = {
       start: point,
       last: point,
       button: event.button,
       dragging: false,
-      onPin: (event.target as Element).closest("[data-pin]") !== null,
+      pinThreadId: pin ? pin.getAttribute("data-pin") : null,
     };
   }
 
@@ -134,7 +147,11 @@ export function useCanvasInput({ surfaceRef, setCamera, onCanvasClick, onCursorM
     if (!current) return;
 
     const isLeftClick = !current.dragging && current.button === 0;
-    if (isLeftClick && !current.onPin) {
+    if (!isLeftClick) return;
+
+    if (current.pinThreadId) {
+      onPinClick(current.pinThreadId);
+    } else {
       const { view, point } = locate(event.currentTarget, event);
       onCanvasClick(point, view);
     }

@@ -110,3 +110,22 @@ describe("drag", () => {
     expectSamePoint(screenToCanvas(dragged, view, released), grabbed);
   });
 });
+
+// Found in step 1.2: one bad number from an input event turned the zoom into NaN for good.
+describe("bad numbers never reach the camera", () => {
+  const camera: Camera = { x: 40, y: -20, zoom: 2 };
+
+  test("a zoom that is not a number leaves the camera unchanged", () => {
+    expect(zoomAt(camera, view, { x: 300, y: 200 }, NaN)).toBe(camera);
+  });
+
+  test("a pan that is not a number leaves the camera unchanged", () => {
+    expect(panBy(camera, NaN, 10)).toBe(camera);
+    expect(panBy(camera, 10, NaN)).toBe(camera);
+  });
+
+  test("a wheel event with a bad delta leaves the camera unchanged", () => {
+    expect(applyWheel(camera, view, { ...wheel, deltaY: NaN })).toBe(camera);
+    expect(applyWheel(camera, view, { ...wheel, deltaY: NaN, ctrlKey: true })).toBe(camera);
+  });
+});
