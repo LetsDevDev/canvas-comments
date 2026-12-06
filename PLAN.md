@@ -72,3 +72,6 @@
 - 2.1: switching user closes a draft and an open edit. A half-typed reply stays and is posted as the new user.
 - 2.1: "You are" is a native select. Its arrow and its open list are drawn by the browser, so they look different per browser. Checked in Chrome on a Mac only.
 - 2.1: with the sidebar closed there is no way to switch user.
+- After 2.1: a thread popup had no height limit, so a long thread ran off the screen. It now grows to the height of the view at most; past that the comments scroll inside it and the reply box, or Reopen, stays at the bottom. A popup too tall to fit below or above its pin starts at the top of the view. A wheel over a popup scrolls its comments and never pans the canvas, and a pinch over it does nothing. A posted reply is scrolled into view.
+- After 2.1: while a popup is scrolling, the tooltip over a comment's age is cut off where it sticks out of the scrolling part.
+- After 2.1: if the canvas area is first measured at zero size, the next measurement shifts the camera by half the view. Seen once, in a browser pane that opened hidden. Not acted on.

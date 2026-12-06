@@ -12,8 +12,18 @@ export function popupSide(
   return "middle";
 }
 
-// Whether a popup opens downward from its pin or upward: down when it fits inside the view, otherwise up.
-// top is where the popup's top edge would be if it opened downward, in screen pixels.
-export function popupDirection(top: number, height: number, viewHeight: number): "down" | "up" {
-  return top + height <= viewHeight ? "down" : "up";
+// Whether a popup opens downward from its pin or upward: down when it fits inside
+// the view, otherwise up when that fits. A long thread can be too tall for both;
+// then the answer is "top", meaning it is placed at the top of the view instead.
+// topWhenDown is where the top edge would be if it opened downward, bottomWhenUp
+// where the bottom edge would be if it opened upward, both in screen pixels.
+export function popupDirection(
+  topWhenDown: number,
+  bottomWhenUp: number,
+  height: number,
+  viewHeight: number,
+): "down" | "up" | "top" {
+  if (topWhenDown + height <= viewHeight) return "down";
+  if (bottomWhenUp - height >= 0) return "up";
+  return "top";
 }

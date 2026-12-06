@@ -61,7 +61,18 @@ export function useCanvasInput({
     const surface = surfaceRef.current;
     if (!surface) return;
 
+    // A popup scrolls its own comments, so a wheel or a pinch over it never moves the canvas.
+    function isOverPopup(event: Event) {
+      return (event.target as Element).closest("[data-popup]") !== null;
+    }
+
     function onWheel(event: WheelEvent) {
+      if (isOverPopup(event)) {
+        // A plain wheel is left to the browser, which scrolls the comments if they
+        // can scroll. A pinch arrives with ctrlKey and would zoom the whole page.
+        if (event.ctrlKey || event.metaKey) event.preventDefault();
+        return;
+      }
       event.preventDefault();
       const { view, point } = locate(surface!, event);
       const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PIXELS : 1;
@@ -83,6 +94,7 @@ export function useCanvasInput({
     }
     function onGestureChange(event: Event) {
       event.preventDefault();
+      if (isOverPopup(event)) return;
       const { scale, clientX, clientY } = event as GestureEvent;
       if (scale === undefined || clientX === undefined || clientY === undefined) return;
 

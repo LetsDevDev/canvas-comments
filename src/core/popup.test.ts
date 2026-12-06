@@ -22,16 +22,16 @@ test("opens to the left when it would cross the right edge", () => {
 const viewHeight = 600;
 
 test("opens downward when there is room", () => {
-  expect(popupDirection(300, 200, viewHeight)).toBe("down");
+  expect(popupDirection(300, 332, 200, viewHeight)).toBe("down");
 });
 
 test("still downward when it ends exactly at the bottom edge", () => {
-  expect(popupDirection(400, 200, viewHeight)).toBe("down");
+  expect(popupDirection(400, 432, 200, viewHeight)).toBe("down");
 });
 
 test("opens upward when it would cross the bottom edge", () => {
-  expect(popupDirection(401, 200, viewHeight)).toBe("up");
-  expect(popupDirection(580, 60, viewHeight)).toBe("up");
+  expect(popupDirection(401, 433, 200, viewHeight)).toBe("up");
+  expect(popupDirection(580, 612, 60, viewHeight)).toBe("up");
 });
 
 // A phone-sized view, 375 px wide. The popup still reaches 303 px from its pin.
@@ -48,4 +48,15 @@ test("it goes in the middle when neither side has room", () => {
   expect(popupSide(73, reach, narrowWidth)).toBe("middle");
   expect(popupSide(200, reach, narrowWidth)).toBe("middle");
   expect(popupSide(302, reach, narrowWidth)).toBe("middle");
+});
+
+// A popup's height is limited to the view, so a long thread can be too tall to
+// fit below its pin and also too tall to fit above it.
+test("a popup too tall for either direction goes to the top of the view", () => {
+  // Top edge at 284 going down, bottom edge at 316 going up, 580 tall, in a 600 px view.
+  expect(popupDirection(284, 316, 580, viewHeight)).toBe("top");
+});
+
+test("it still opens upward when only that fits", () => {
+  expect(popupDirection(484, 516, 500, viewHeight)).toBe("up");
 });

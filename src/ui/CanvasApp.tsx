@@ -203,6 +203,8 @@ export default function CanvasApp() {
 
         {view && clearView && openThread && (
           <ThreadPopup
+            // A new popup for each thread, so nothing carries over from the last one.
+            key={openThread.id}
             thread={openThread}
             pin={canvasToScreen(camera, view, openThread)}
             view={clearView}
