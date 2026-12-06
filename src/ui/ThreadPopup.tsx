@@ -20,6 +20,9 @@ const FAR_EDGE = NEAR_EDGE + POPUP_WIDTH;
 // The least space kept between a popup and the edges of the view, when it is
 // centred on a very narrow view or as tall as the view allows.
 const EDGE_MARGIN = 8;
+// The strip along the bottom of the view that holds the zoom control and its hint:
+// 16 px below it plus its own 34 px. A popup stays above it, so the reply box is never covered.
+const BOTTOM_STRIP = 50;
 
 type ShellProps = {
   // The pin's centre in screen pixels.
@@ -44,7 +47,9 @@ function PopupShell({ pin, view, corner, body, commentCount = 0, footer }: Shell
   const ref = useRef<HTMLDivElement>(null);
   // The height depends on the text, so it is measured. Zero until the first measurement.
   const height = useElementSize(ref)?.height ?? 0;
-  const maxHeight = view.height - 2 * EDGE_MARGIN;
+  // The height a popup may use: the view without the bottom strip.
+  const usableHeight = view.height - BOTTOM_STRIP;
+  const maxHeight = usableHeight - 2 * EDGE_MARGIN;
   // Scrolling is switched on only once the popup has reached its limit. A scrolling
   // box cuts off whatever sticks out of it, such as the tooltip over a comment's age.
   const scrolls = height >= maxHeight - 0.5;
@@ -83,12 +88,12 @@ function PopupShell({ pin, view, corner, body, commentCount = 0, footer }: Shell
   const topWhenDown = beside ? pin.y - RISE_ABOVE_PIN : pin.y + NEAR_EDGE;
   const bottomWhenUp = beside ? pin.y + RISE_ABOVE_PIN : pin.y - NEAR_EDGE;
 
-  const direction = popupDirection(topWhenDown, bottomWhenUp, height, view.height);
+  const direction = popupDirection(topWhenDown, bottomWhenUp, height, usableHeight);
   // "top": too tall to fit below the pin or above it, so it starts at the top of the view.
   let preferredTop = EDGE_MARGIN;
   if (direction === "down") preferredTop = topWhenDown;
   if (direction === "up") preferredTop = bottomWhenUp - height;
-  const top = keepInView(preferredTop, height, view.height, EDGE_MARGIN);
+  const top = keepInView(preferredTop, height, usableHeight, EDGE_MARGIN);
 
   return (
     <div
