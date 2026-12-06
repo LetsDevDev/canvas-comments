@@ -6,7 +6,7 @@
 - [x] 1.2 Comments: draft, popup, reply, edit
 - [x] 1.3 The five items
 - [x] 1.4 List, filter, resolve
-- [ ] 1.5 Check part 1
+- [x] 1.5 Check part 1
 
 ## Part 2: additive, in this order
 - [ ] 2.1 The seed, three users, "You are"
