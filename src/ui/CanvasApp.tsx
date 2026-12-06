@@ -128,6 +128,14 @@ export default function CanvasApp() {
     closePopupIfPinHidden(nextThreads, filter);
   }
 
+  // A reopened thread is open, so the Resolved filter would hide it, and its popup
+  // with it, the moment you press Reopen. From there the filter switches to All,
+  // the same as when a new comment is posted from Resolved.
+  function reopen(threadId: string) {
+    setThreads(reopenThread(threads, threadId));
+    if (filter === "resolved") setFilter("all");
+  }
+
   function changeFilter(nextFilter: Filter) {
     setFilter(nextFilter);
     closePopupIfPinHidden(threads, nextFilter);
@@ -217,7 +225,7 @@ export default function CanvasApp() {
               )
             }
             onResolve={() => changeThreads(resolveThread(threads, openThread.id))}
-            onReopen={() => changeThreads(reopenThread(threads, openThread.id))}
+            onReopen={() => reopen(openThread.id)}
           />
         )}
 

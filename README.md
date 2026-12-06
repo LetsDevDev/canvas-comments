@@ -6,7 +6,7 @@ A commenting tool on a pan-and-zoom canvas. Click anywhere to pin a comment thre
 
 ## Setup
 
-Needs Node 22 (see `.nvmrc`).
+I used Node 22 (see `.nvmrc`).
 
 ```bash
 npm install
