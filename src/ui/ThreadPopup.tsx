@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { formatAge } from "@/core/age";
-import { popupDirection, popupSide } from "@/core/popup";
+import { keepInView, popupDirection, popupSide } from "@/core/popup";
 import { isBlank } from "@/core/threads";
 import type { Comment, Point, Thread, View } from "@/core/types";
 import { userName } from "@/core/users";
@@ -71,9 +71,11 @@ function PopupShell({ pin, view, corner, body, commentCount = 0, footer }: Shell
   // Only a view narrower than the popup itself makes it any narrower.
   const width = Math.min(POPUP_WIDTH, view.width - 2 * EDGE_MARGIN);
 
-  let left = (view.width - width) / 2;
-  if (side === "right") left = pin.x + NEAR_EDGE;
-  if (side === "left") left = pin.x - FAR_EDGE;
+  let preferredLeft = (view.width - width) / 2;
+  if (side === "right") preferredLeft = pin.x + NEAR_EDGE;
+  if (side === "left") preferredLeft = pin.x - FAR_EDGE;
+  // Whatever the pin does when you pan or zoom, the popup stays fully on screen.
+  const left = keepInView(preferredLeft, width, view.width, EDGE_MARGIN);
 
   // Where the top edge goes when the popup opens downward, and where the bottom
   // edge goes when it opens upward. Beside the pin the two overlap the pin's row
@@ -83,9 +85,10 @@ function PopupShell({ pin, view, corner, body, commentCount = 0, footer }: Shell
 
   const direction = popupDirection(topWhenDown, bottomWhenUp, height, view.height);
   // "top": too tall to fit below the pin or above it, so it starts at the top of the view.
-  let vertical: { top: number } | { bottom: number } = { top: EDGE_MARGIN };
-  if (direction === "down") vertical = { top: topWhenDown };
-  if (direction === "up") vertical = { bottom: view.height - bottomWhenUp };
+  let preferredTop = EDGE_MARGIN;
+  if (direction === "down") preferredTop = topWhenDown;
+  if (direction === "up") preferredTop = bottomWhenUp - height;
+  const top = keepInView(preferredTop, height, view.height, EDGE_MARGIN);
 
   return (
     <div
@@ -94,7 +97,7 @@ function PopupShell({ pin, view, corner, body, commentCount = 0, footer }: Shell
       // Keep presses inside the popup from reaching the canvas, where they would pan or close it.
       onPointerDown={(event) => event.stopPropagation()}
       className="absolute flex flex-col gap-3 rounded-md border border-stone-300 bg-white p-3 text-[13px] select-text"
-      style={{ left, ...vertical, width, maxHeight }}
+      style={{ left, top, width, maxHeight }}
     >
       {corner}
       {body && (

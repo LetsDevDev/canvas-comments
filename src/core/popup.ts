@@ -27,3 +27,12 @@ export function popupDirection(
   if (bottomWhenUp - height >= 0) return "up";
   return "top";
 }
+
+// Moves a popup along one axis so all of it is inside the view, with `margin`
+// pixels to spare. `start` is its top or left edge, `size` its height or width,
+// and `viewSize` the view's height or width. A popup is never larger than the
+// view allows, so it always fits.
+export function keepInView(start: number, size: number, viewSize: number, margin: number): number {
+  const furthest = viewSize - margin - size;
+  return Math.max(margin, Math.min(start, furthest));
+}

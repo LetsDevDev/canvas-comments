@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { popupDirection, popupSide } from "./popup";
+import { keepInView, popupDirection, popupSide } from "./popup";
 
 // A 1000 px wide view, and a popup whose far edge is 303 px from its pin's centre.
 const viewWidth = 1000;
@@ -59,4 +59,18 @@ test("a popup too tall for either direction goes to the top of the view", () => 
 
 test("it still opens upward when only that fits", () => {
   expect(popupDirection(484, 516, 500, viewHeight)).toBe("up");
+});
+
+// The last step of placing a popup: whatever its pin does, the popup's top edge is
+// moved so the whole popup is on screen, 8 px from the edge at the closest.
+test("a popup that would stick out above the view is moved down into it", () => {
+  expect(keepInView(-6, 704, 720, 8)).toBe(8);
+});
+
+test("a popup that would stick out below the view is moved up into it", () => {
+  expect(keepInView(600, 200, 720, 8)).toBe(512);
+});
+
+test("a popup already inside the view stays where it is", () => {
+  expect(keepInView(100, 200, 720, 8)).toBe(100);
 });
