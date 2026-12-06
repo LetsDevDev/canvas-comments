@@ -58,6 +58,7 @@ The first of those trade-offs is the one that bit. The sidebar used to sit besid
 - List rows that take you to their pin, with a short glide. This is the next thing I would build.
 - Saving. A reload starts over from the seeded threads. localStorage would be the first step, and with it two tabs could act as two people.
 - Turning the 3D models. Once a model can move, a comment has to anchor to a point on the model and not to the canvas. That is the interesting hard problem here, and too big for this task.
+- Long threads. A popup beside a pin is right for a handful of comments. Past that it covers the canvas you are discussing, even though it scrolls. The brief allows a side panel or a popup; for a long thread I would open it in the sidebar, or fold the older replies behind a "show earlier" line.
 - Keyboard shortcuts beyond Esc, and reaching a pin with the keyboard.
 - Touch pinch, undo and redo, a mini-map, bulk actions.
 
