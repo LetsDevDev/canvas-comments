@@ -2,7 +2,7 @@
 
 import { use, useEffect, useRef, useState } from "react";
 import { browser } from "react-dom";
-import { canvasToScreen, screenToCanvas, zoomAt } from "@/core/camera";
+import { canvasToScreen, keepTopLeft, screenToCanvas, zoomAt } from "@/core/camera";
 import { ITEMS, itemAt } from "@/core/items";
 import { newestFirst, visibleThreads, type Filter } from "@/core/list";
 import {
@@ -18,7 +18,7 @@ import { DotGrid } from "./DotGrid";
 import { ItemsLayer } from "./ItemsLayer";
 import { Pin, Pins } from "./Pins";
 import { Scene } from "./Scene";
-import { Sidebar } from "./Sidebar";
+import { SIDEBAR_WIDTH, Sidebar } from "./Sidebar";
 import { DraftPopup, ThreadPopup } from "./ThreadPopup";
 import { ZoomIndicator } from "./ZoomIndicator";
 import { authorInitial } from "./author";
@@ -26,13 +26,16 @@ import { useCanvasInput } from "./useCanvasInput";
 import { useElementSize } from "./useElementSize";
 import { useNow } from "./useNow";
 
-const START_CAMERA: Camera = { x: 0, y: 0, zoom: 1 };
 // How much one press of + or − changes the zoom.
 const ZOOM_BUTTON_STEP = 1.25;
 // Until users exist in step 2.1, Anna writes everything.
 const CURRENT_USER_ID = "anna";
-// The same 768 px line as Tailwind's md breakpoint, which the sidebar's classes use.
+// From this width up there is room for the sidebar and a comment box side by side.
 const WIDE_SCREEN = "(min-width: 768px)";
+
+function isWideScreen(): boolean {
+  return window.matchMedia(WIDE_SCREEN).matches;
+}
 
 // A comment being written: its canvas point, and the item under that point if there is one.
 type Draft = { kind: "draft"; point: Point; itemId?: string };
@@ -49,33 +52,36 @@ export default function CanvasApp() {
   use(browser("The canvas draws with WebGL and is sized from the window."));
 
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const view = useElementSize(surfaceRef);
-  const [camera, setCamera] = useState(START_CAMERA);
+  // The canvas fills the whole window, and the sidebar lies on top of its right
+  // side. Sliding the sidebar therefore resizes nothing, and nothing on the canvas
+  // can shift. The sidebar starts open on a wide screen and closed on a narrow one.
+  const [sidebarOpen, setSidebarOpen] = useState(isWideScreen);
+  // Under an open sidebar, the camera starts half a sidebar to the right, so the
+  // items are centred in the part of the canvas that shows.
+  const [camera, setCamera] = useState<Camera>(() => ({
+    x: isWideScreen() ? SIDEBAR_WIDTH / 2 : 0,
+    y: 0,
+    zoom: 1,
+  }));
+  // When the window changes size, the camera moves with it so the canvas stays put.
+  const view = useElementSize(surfaceRef, (before, after) =>
+    setCamera((current) => keepTopLeft(current, before, after)),
+  );
   const [threads, setThreads] = useState<Thread[]>([]);
   const [open, setOpen] = useState<Open | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
-  // The sidebar starts open on a wide screen and closed on a narrow one.
-  const [sidebarOpen, setSidebarOpen] = useState(
-    () => window.matchMedia(WIDE_SCREEN).matches,
-  );
-  const [cursor, setCursor] = useState<Point | null>(null);
   const now = useNow();
 
-  // On a narrow screen the sidebar lies over the canvas, so a draft or a thread
-  // would open underneath it. There, the two are never shown together: opening
-  // one closes the other.
-  function isSidebarOverCanvas() {
-    return !window.matchMedia(WIDE_SCREEN).matches;
-  }
-
+  // On a narrow screen there is no room for the sidebar and a comment box side
+  // by side, so the two are never shown together: opening one closes the other.
   function openOnCanvas(next: Open) {
     setOpen(next);
-    if (isSidebarOverCanvas()) setSidebarOpen(false);
+    if (!isWideScreen()) setSidebarOpen(false);
   }
 
   function openSidebar() {
     setSidebarOpen(true);
-    if (isSidebarOverCanvas()) setOpen(null);
+    if (!isWideScreen()) setOpen(null);
   }
 
   const input = useCanvasInput({
@@ -95,7 +101,6 @@ export default function CanvasApp() {
       if (isAlreadyOpen) setOpen(null);
       else openOnCanvas({ kind: "thread", id: threadId });
     },
-    onCursorMove: setCursor,
   });
 
   // Esc closes whatever is open. A draft is discarded.
@@ -106,6 +111,29 @@ export default function CanvasApp() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // A popup closes when you leave it (Esc, a click on the canvas or on a pin) or
+  // when its pin is no longer shown. Nothing else closes it. This is the second
+  // half: called after anything that can hide a pin, with the threads and the
+  // filter as they are about to be.
+  function closePopupIfPinHidden(nextThreads: Thread[], nextFilter: Filter) {
+    if (open?.kind !== "thread") return;
+    const pinShown = visibleThreads(nextThreads, nextFilter).some(
+      (thread) => thread.id === open.id,
+    );
+    if (!pinShown) setOpen(null);
+  }
+
+  // Resolved or reopened: the thread changes, and its pin may leave the canvas.
+  function changeThreads(nextThreads: Thread[]) {
+    setThreads(nextThreads);
+    closePopupIfPinHidden(nextThreads, filter);
+  }
+
+  function changeFilter(nextFilter: Filter) {
+    setFilter(nextFilter);
+    closePopupIfPinHidden(threads, nextFilter);
+  }
 
   function postDraft(draft: Draft, text: string) {
     const id = crypto.randomUUID();
@@ -119,26 +147,29 @@ export default function CanvasApp() {
     if (filter === "resolved") setFilter("all");
   }
 
-  // The buttons zoom toward the centre of the view.
-  function zoomAtCentre(currentView: View, zoom: (current: number) => number) {
-    const centre = { x: currentView.width / 2, y: currentView.height / 2 };
-    setCamera((current) => zoomAt(current, currentView, centre, zoom(current.zoom)));
+  // The buttons zoom toward the middle of the part of the canvas that shows.
+  function zoomAtCentre(fullView: View, clear: View, zoom: (current: number) => number) {
+    const centre = { x: clear.width / 2, y: clear.height / 2 };
+    setCamera((current) => zoomAt(current, fullView, centre, zoom(current.zoom)));
   }
+
+  // The part of the canvas the sidebar does not cover. Comment boxes stay inside it.
+  const coveredWidth = view && sidebarOpen ? Math.min(SIDEBAR_WIDTH, view.width) : 0;
+  const clearView = view && { width: view.width - coveredWidth, height: view.height };
 
   // The one filter decides what the pins, the popup and the list all show.
   const visible = visibleThreads(threads, filter);
   const openThread =
     open?.kind === "thread" ? visible.find((thread) => thread.id === open.id) : undefined;
-  const cursorOnCanvas = view && cursor ? screenToCanvas(camera, view, cursor) : null;
 
   return (
-    <div className="flex h-full">
-      {/* The canvas. overflow-clip, not overflow-hidden: a hidden box can still be scrolled
-          by the browser when a text box outside it gets focus, which would shove the
-          whole canvas sideways. */}
+    <div className="relative h-full">
+      {/* The canvas, filling the window. overflow-clip, not overflow-hidden: a hidden box
+          can still be scrolled by the browser when a text box outside it gets focus,
+          which would shove the whole canvas sideways. */}
       <div
         ref={surfaceRef}
-        className="relative min-w-0 flex-1 touch-none overflow-clip select-none"
+        className="absolute inset-0 touch-none overflow-clip select-none"
         {...input}
       >
         {view && <DotGrid camera={camera} view={view} />}
@@ -146,7 +177,7 @@ export default function CanvasApp() {
         <Scene camera={camera} items={ITEMS} />
         {view && <Pins threads={visible} camera={camera} view={view} />}
 
-        {view && open?.kind === "draft" && (
+        {view && clearView && open?.kind === "draft" && (
           <>
             <Pin
               position={canvasToScreen(camera, view, open.point)}
@@ -154,37 +185,34 @@ export default function CanvasApp() {
             />
             <DraftPopup
               pin={canvasToScreen(camera, view, open.point)}
-              view={view}
+              view={clearView}
               onPost={(text) => postDraft(open, text)}
             />
           </>
         )}
 
-        {view && openThread && (
+        {view && clearView && openThread && (
           <ThreadPopup
             thread={openThread}
             pin={canvasToScreen(camera, view, openThread)}
-            view={view}
+            view={clearView}
             now={now}
             currentUserId={CURRENT_USER_ID}
             onReply={(text) => setThreads(addReply(threads, openThread.id, newComment(text)))}
             onEdit={(commentId, text) =>
               setThreads(editComment(threads, openThread.id, commentId, text, Date.now()))
             }
-            onResolve={() => {
-              setThreads(resolveThread(threads, openThread.id));
-              setOpen(null);
-            }}
-            onReopen={() => setThreads(reopenThread(threads, openThread.id))}
+            onResolve={() => changeThreads(resolveThread(threads, openThread.id))}
+            onReopen={() => changeThreads(reopenThread(threads, openThread.id))}
           />
         )}
 
-        {view && (
+        {view && clearView && (
           <ZoomIndicator
             zoom={camera.zoom}
-            onZoomIn={() => zoomAtCentre(view, (zoom) => zoom * ZOOM_BUTTON_STEP)}
-            onZoomOut={() => zoomAtCentre(view, (zoom) => zoom / ZOOM_BUTTON_STEP)}
-            onReset={() => zoomAtCentre(view, () => 1)}
+            onZoomIn={() => zoomAtCentre(view, clearView, (zoom) => zoom * ZOOM_BUTTON_STEP)}
+            onZoomOut={() => zoomAtCentre(view, clearView, (zoom) => zoom / ZOOM_BUTTON_STEP)}
+            onReset={() => zoomAtCentre(view, clearView, () => 1)}
           />
         )}
 
@@ -202,13 +230,6 @@ export default function CanvasApp() {
             Comments
           </button>
         )}
-
-        {/* Temporary, while building: the cursor's canvas coordinates. */}
-        {cursorOnCanvas && (
-          <div className="pointer-events-none absolute right-4 bottom-4 text-[12px] text-stone-500 tabular-nums">
-            x {Math.round(cursorOnCanvas.x)}, y {Math.round(cursorOnCanvas.y)}
-          </div>
-        )}
       </div>
 
       <Sidebar
@@ -216,7 +237,7 @@ export default function CanvasApp() {
         totalCount={threads.length}
         items={ITEMS}
         filter={filter}
-        onFilterChange={setFilter}
+        onFilterChange={changeFilter}
         now={now}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}

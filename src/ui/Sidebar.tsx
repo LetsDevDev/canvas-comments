@@ -5,6 +5,9 @@ import { replyCountText, type Filter } from "@/core/list";
 import type { Item, Thread } from "@/core/types";
 import { authorName } from "./author";
 
+// In screen pixels. The canvas code uses it to know how much of the canvas the sidebar covers.
+export const SIDEBAR_WIDTH = 300;
+
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "open", label: "Open" },
@@ -52,9 +55,9 @@ type Props = {
   onClose: () => void;
 };
 
-// The list of threads on the right, with the filter on top. It slides in and out.
-// From 768 px up it sits beside the canvas, which grows to fill the space when the
-// sidebar leaves. Below that it slides over the canvas instead.
+// The list of threads on the right, with the filter on top. It lies on top of the
+// canvas, on every screen size, and slides in and out over it. Because it is a
+// layer of its own, sliding it changes nothing about the canvas underneath.
 export function Sidebar({
   threads,
   totalCount,
@@ -94,13 +97,11 @@ export function Sidebar({
     <aside
       ref={ref}
       id="sidebar"
-      // max-md classes apply below 768 px, md classes from 768 px up.
-      // Narrow: fixed to the right edge, and moved out of view while closed.
-      // Wide: part of the row, and pulled out of it by a negative margin while closed.
-      // invisible also takes a closed sidebar out of keyboard reach.
-      className={`flex w-75 max-w-full shrink-0 flex-col border-l border-stone-300 bg-white text-[13px] transition-[translate,margin,visibility] duration-200 motion-reduce:transition-none max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:z-10 ${
-        open ? "" : "invisible max-md:translate-x-full md:-mr-75"
+      // While closed it is moved out of view. invisible also takes it out of keyboard reach.
+      className={`absolute inset-y-0 right-0 z-10 flex max-w-full flex-col border-l border-stone-300 bg-white text-[13px] transition-[translate,visibility] duration-200 motion-reduce:transition-none ${
+        open ? "" : "invisible translate-x-full"
       }`}
+      style={{ width: SIDEBAR_WIDTH }}
     >
       <div className="flex items-center gap-2 p-4">
         {FILTERS.map(({ value, label }) => (

@@ -4,6 +4,7 @@ import {
   MIN_ZOOM,
   applyWheel,
   canvasToScreen,
+  keepTopLeft,
   panBy,
   screenToCanvas,
   zoomAt,
@@ -127,5 +128,29 @@ describe("bad numbers never reach the camera", () => {
   test("a wheel event with a bad delta leaves the camera unchanged", () => {
     expect(applyWheel(camera, view, { ...wheel, deltaY: NaN })).toBe(camera);
     expect(applyWheel(camera, view, { ...wheel, deltaY: NaN, ctrlKey: true })).toBe(camera);
+  });
+});
+
+// The camera looks at the centre of the view. When the view changes size, for
+// example when the sidebar slides away, that centre moves, and the canvas would
+// slide with it unless the camera is moved to match.
+describe("when the view changes size", () => {
+  const corner = { x: 0, y: 0 };
+
+  test("the canvas point in the view's top left corner stays there", () => {
+    const camera: Camera = { x: 40, y: -20, zoom: 2 };
+    const before: View = { width: 980, height: 720 };
+    const after: View = { width: 1280, height: 600 };
+
+    const adjusted = keepTopLeft(camera, before, after);
+
+    expectSamePoint(screenToCanvas(adjusted, after, corner), screenToCanvas(camera, before, corner));
+    expect(adjusted.zoom).toBe(2);
+  });
+
+  test("a view 300 px wider at 100% moves the camera 150 units to the right", () => {
+    const camera: Camera = { x: 0, y: 0, zoom: 1 };
+    const adjusted = keepTopLeft(camera, { width: 980, height: 720 }, { width: 1280, height: 720 });
+    expect(adjusted).toEqual({ x: 150, y: 0, zoom: 1 });
   });
 });

@@ -34,8 +34,6 @@ type Options = {
   onCanvasClick: (point: Point, view: View) => void;
   // A left click on a thread's pin.
   onPinClick: (threadId: string) => void;
-  // The cursor in screen pixels, or null when it leaves the canvas.
-  onCursorMove: (point: Point | null) => void;
 };
 
 // The view size and the event's position inside it, both read at the moment of the event.
@@ -54,7 +52,6 @@ export function useCanvasInput({
   setCamera,
   onCanvasClick,
   onPinClick,
-  onCursorMove,
 }: Options) {
   const press = useRef<Press | null>(null);
 
@@ -123,11 +120,9 @@ export function useCanvasInput({
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
-    const { point } = locate(event.currentTarget, event);
-    onCursorMove(point);
-
     const current = press.current;
     if (!current) return;
+    const { point } = locate(event.currentTarget, event);
 
     // Once the pointer has moved too far to be a click, it is a drag until release.
     if (!current.dragging && !isClick(current.start, point)) {
@@ -161,9 +156,5 @@ export function useCanvasInput({
     press.current = null;
   }
 
-  function onPointerLeave() {
-    onCursorMove(null);
-  }
-
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave };
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel };
 }

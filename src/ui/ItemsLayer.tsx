@@ -22,8 +22,10 @@ function frameStyle(item: Item, camera: Camera, view: View): CSSProperties {
     height: item.height,
     transform: `scale(${camera.zoom})`,
     transformOrigin: "top left",
-    // Divided by the zoom, so that after scaling the border is one pixel at every zoom.
-    borderWidth: 1 / camera.zoom,
+    // The border is one canvas unit wide, so it grows with the zoom like the dots do.
+    // Zoomed out it would shrink below a pixel, so there it is 1 / zoom, which the
+    // scaling turns back into exactly one pixel on screen.
+    borderWidth: Math.max(1, 1 / camera.zoom),
   };
 }
 

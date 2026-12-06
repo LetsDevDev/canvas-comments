@@ -172,6 +172,10 @@ export function ThreadPopup({
   onResolve,
   onReopen,
 }: ThreadProps) {
+  // Set by the Reopen button, so the reply box that then appears takes the cursor.
+  // A popup opened from a pin leaves it false and does not grab the cursor.
+  const [focusReply, setFocusReply] = useState(false);
+
   return (
     <PopupShell pin={pin} view={view}>
       {!thread.resolved && (
@@ -199,13 +203,16 @@ export function ThreadPopup({
       {thread.resolved ? (
         <button
           type="button"
-          onClick={onReopen}
+          onClick={() => {
+            setFocusReply(true);
+            onReopen();
+          }}
           className="self-start rounded-md border border-stone-300 px-2 py-1"
         >
           Reopen
         </button>
       ) : (
-        <Composer placeholder="Reply" label="Reply" onSubmit={onReply} />
+        <Composer placeholder="Reply" label="Reply" autoFocus={focusReply} onSubmit={onReply} />
       )}
     </PopupShell>
   );

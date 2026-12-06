@@ -47,6 +47,14 @@ export function panBy(camera: Camera, dx: number, dy: number): Camera {
   };
 }
 
+// Keeps the canvas still when the view changes size, for example when the sidebar
+// slides away. The camera looks at the centre of the view, and growing the view
+// moves that centre by half the growth, so the camera moves by the same half. The
+// canvas point in the view's top left corner then stays in that corner.
+export function keepTopLeft(camera: Camera, before: View, after: View): Camera {
+  return panBy(camera, (after.width - before.width) / 2, (after.height - before.height) / 2);
+}
+
 // Sets the zoom and moves the camera so the canvas point under the cursor stays under it.
 export function zoomAt(camera: Camera, view: View, cursor: Point, zoom: number): Camera {
   if (Number.isNaN(zoom)) return camera;
