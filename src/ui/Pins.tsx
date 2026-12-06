@@ -1,7 +1,7 @@
 import { canvasToScreen } from "@/core/camera";
 import type { Camera, Point, Thread, View } from "@/core/types";
+import { userInitial } from "@/core/users";
 import { CheckIcon } from "./CheckIcon";
-import { authorInitial } from "./author";
 
 // A pin's diameter in screen pixels, the same at every zoom.
 export const PIN_SIZE = 22;
@@ -42,7 +42,7 @@ export function Pins({ threads, camera, view }: Props) {
       threadId={thread.id}
       resolved={thread.resolved}
       position={canvasToScreen(camera, view, thread)}
-      initial={authorInitial(thread.comments[0].authorId)}
+      initial={userInitial(thread.comments[0].authorId)}
     />
   ));
 }

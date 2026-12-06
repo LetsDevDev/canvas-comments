@@ -60,7 +60,7 @@ describe("add reply", () => {
 
 describe("edit comment", () => {
   test("changes the text, sets editedAt and keeps createdAt", () => {
-    const after = editComment(oneThread(), "t1", "c1", "Changed", 3000);
+    const after = editComment(oneThread(), "t1", "c1", "anna", "Changed", 3000);
     expect(after[0].comments[0]).toStrictEqual({
       id: "c1",
       authorId: "anna",
@@ -73,7 +73,14 @@ describe("edit comment", () => {
   // Not in the step's list. Saving the same text should not mark the comment as edited.
   test("the same text again changes nothing", () => {
     const before = oneThread();
-    expect(editComment(before, "t1", "c1", "First", 3000)).toBe(before);
+    expect(editComment(before, "t1", "c1", "anna", "First", 3000)).toBe(before);
+  });
+});
+
+describe("only the author can edit a comment", () => {
+  test("an edit by someone else is refused", () => {
+    const before = oneThread(); // written by anna
+    expect(editComment(before, "t1", "c1", "ben", "Changed", 3000)).toBe(before);
   });
 });
 
@@ -97,7 +104,7 @@ describe("blank text is refused and the list comes back unchanged", () => {
 
   test.each(["", "   "])("edit with %j", (text) => {
     const before = oneThread();
-    expect(editComment(before, "t1", "c1", text, 3000)).toBe(before);
+    expect(editComment(before, "t1", "c1", "anna", text, 3000)).toBe(before);
   });
 });
 
@@ -128,6 +135,6 @@ describe("a resolved thread is read-only", () => {
   });
 
   test("an edit is refused", () => {
-    expect(editComment(resolved, "t1", "c1", "Changed", 3000)).toBe(resolved);
+    expect(editComment(resolved, "t1", "c1", "anna", "Changed", 3000)).toBe(resolved);
   });
 });

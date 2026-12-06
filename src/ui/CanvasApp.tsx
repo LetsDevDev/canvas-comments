@@ -13,7 +13,9 @@ import {
   resolveThread,
   type NewComment,
 } from "@/core/threads";
+import { seedThreads } from "@/core/seed";
 import type { Camera, Point, Thread, View } from "@/core/types";
+import { USERS, userInitial } from "@/core/users";
 import { DotGrid } from "./DotGrid";
 import { ItemsLayer } from "./ItemsLayer";
 import { Pin, Pins } from "./Pins";
@@ -21,15 +23,12 @@ import { Scene } from "./Scene";
 import { SIDEBAR_WIDTH, Sidebar } from "./Sidebar";
 import { DraftPopup, ThreadPopup } from "./ThreadPopup";
 import { ZoomIndicator } from "./ZoomIndicator";
-import { authorInitial } from "./author";
 import { useCanvasInput } from "./useCanvasInput";
 import { useElementSize } from "./useElementSize";
 import { useNow } from "./useNow";
 
 // How much one press of + or − changes the zoom.
 const ZOOM_BUTTON_STEP = 1.25;
-// Until users exist in step 2.1, Anna writes everything.
-const CURRENT_USER_ID = "anna";
 // From this width up there is room for the sidebar and a comment box side by side.
 const WIDE_SCREEN = "(min-width: 768px)";
 
@@ -41,10 +40,6 @@ function isWideScreen(): boolean {
 type Draft = { kind: "draft"; point: Point; itemId?: string };
 // What is open on the canvas: a draft, or a posted thread.
 type Open = Draft | { kind: "thread"; id: string };
-
-function newComment(text: string): NewComment {
-  return { id: crypto.randomUUID(), authorId: CURRENT_USER_ID, text, createdAt: Date.now() };
-}
 
 export default function CanvasApp() {
   // Render in the browser only. The canvas draws with WebGL and is sized from the
@@ -67,7 +62,10 @@ export default function CanvasApp() {
   const view = useElementSize(surfaceRef, (before, after) =>
     setCamera((current) => keepTopLeft(current, before, after)),
   );
-  const [threads, setThreads] = useState<Thread[]>([]);
+  // The app opens with the seed, its times counted back from this moment.
+  const [threads, setThreads] = useState<Thread[]>(() => seedThreads(Date.now()));
+  // Who you are. Plain state: a reload starts as the first user again.
+  const [currentUserId, setCurrentUserId] = useState(USERS[0].id);
   const [open, setOpen] = useState<Open | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const now = useNow();
@@ -135,6 +133,18 @@ export default function CanvasApp() {
     closePopupIfPinHidden(threads, nextFilter);
   }
 
+  // A comment written now by whoever you currently are.
+  function newComment(text: string): NewComment {
+    return { id: crypto.randomUUID(), authorId: currentUserId, text, createdAt: Date.now() };
+  }
+
+  // Switching user closes a draft, which belonged to the previous user. A thread's
+  // popup stays open; an edit left open in it is closed by the popup itself.
+  function switchUser(userId: string) {
+    setCurrentUserId(userId);
+    if (open?.kind === "draft") setOpen(null);
+  }
+
   function postDraft(draft: Draft, text: string) {
     const id = crypto.randomUUID();
     const { point, itemId } = draft;
@@ -181,7 +191,7 @@ export default function CanvasApp() {
           <>
             <Pin
               position={canvasToScreen(camera, view, open.point)}
-              initial={authorInitial(CURRENT_USER_ID)}
+              initial={userInitial(currentUserId)}
             />
             <DraftPopup
               pin={canvasToScreen(camera, view, open.point)}
@@ -197,10 +207,12 @@ export default function CanvasApp() {
             pin={canvasToScreen(camera, view, openThread)}
             view={clearView}
             now={now}
-            currentUserId={CURRENT_USER_ID}
+            currentUserId={currentUserId}
             onReply={(text) => setThreads(addReply(threads, openThread.id, newComment(text)))}
             onEdit={(commentId, text) =>
-              setThreads(editComment(threads, openThread.id, commentId, text, Date.now()))
+              setThreads(
+                editComment(threads, openThread.id, commentId, currentUserId, text, Date.now()),
+              )
             }
             onResolve={() => changeThreads(resolveThread(threads, openThread.id))}
             onReopen={() => changeThreads(reopenThread(threads, openThread.id))}
@@ -241,6 +253,9 @@ export default function CanvasApp() {
         now={now}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        users={USERS}
+        currentUserId={currentUserId}
+        onUserChange={switchUser}
       />
     </div>
   );

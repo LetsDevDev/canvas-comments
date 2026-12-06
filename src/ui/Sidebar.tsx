@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { formatAge } from "@/core/age";
 import { threadLabel } from "@/core/items";
 import { replyCountText, type Filter } from "@/core/list";
-import type { Item, Thread } from "@/core/types";
-import { authorName } from "./author";
+import type { Item, Thread, User } from "@/core/types";
+import { userName } from "@/core/users";
 
 // In screen pixels. The canvas code uses it to know how much of the canvas the sidebar covers.
 export const SIDEBAR_WIDTH = 300;
@@ -28,7 +28,7 @@ function Row({ thread, items, now }: RowProps) {
   return (
     <li className="flex flex-col gap-1 border-t border-stone-200 py-3">
       <div className="text-[12px] text-stone-500">
-        {authorName(first.authorId)} · {formatAge(first.createdAt, now)}
+        {userName(first.authorId)} · {formatAge(first.createdAt, now)}
         {/* Only the word. When it was edited is shown in the popup. */}
         {first.editedAt !== undefined && " · edited"}
         {thread.resolved && " · resolved"}
@@ -53,6 +53,9 @@ type Props = {
   now: number;
   open: boolean;
   onClose: () => void;
+  users: User[];
+  currentUserId: string;
+  onUserChange: (userId: string) => void;
 };
 
 // The list of threads on the right, with the filter on top. It lies on top of the
@@ -67,6 +70,9 @@ export function Sidebar({
   now,
   open,
   onClose,
+  users,
+  currentUserId,
+  onUserChange,
 }: Props) {
   const ref = useRef<HTMLElement>(null);
 
@@ -103,7 +109,23 @@ export function Sidebar({
       }`}
       style={{ width: SIDEBAR_WIDTH }}
     >
-      <div className="flex items-center gap-2 p-4">
+      {/* Who you are. A plain native select, made to look like the grey metadata text. */}
+      <label className="flex items-center gap-1 px-4 pt-4 text-[12px] text-stone-500">
+        You are
+        <select
+          value={currentUserId}
+          onChange={(event) => onUserChange(event.target.value)}
+          className="cursor-pointer bg-transparent"
+        >
+          {users.map((user) => (
+            <option key={user.id} value={user.id}>
+              {user.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <div className="flex items-center gap-2 p-4 pt-3">
         {FILTERS.map(({ value, label }) => (
           <button
             key={value}

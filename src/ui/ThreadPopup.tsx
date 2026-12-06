@@ -3,11 +3,11 @@ import { formatAge } from "@/core/age";
 import { popupDirection, popupSide } from "@/core/popup";
 import { isBlank } from "@/core/threads";
 import type { Comment, Point, Thread, View } from "@/core/types";
+import { userName } from "@/core/users";
 import { CheckIcon } from "./CheckIcon";
 import { Composer, isSubmitKey } from "./Composer";
 import { PIN_SIZE } from "./Pins";
 import { Tooltip } from "./Tooltip";
-import { authorName } from "./author";
 import { useElementSize } from "./useElementSize";
 
 // The popup sits beside its pin, with its top a little above the pin's centre.
@@ -110,7 +110,7 @@ function CommentView({ comment, now, editable, onEdit }: CommentProps) {
     <div className="flex flex-col gap-1">
       {/* pr-6 keeps the line clear of the resolve button in the popup's corner. */}
       <div className="pr-6 text-[12px] text-stone-500">
-        {authorName(comment.authorId)} · <Age at={comment.createdAt} now={now} />
+        {userName(comment.authorId)} · <Age at={comment.createdAt} now={now} />
         {comment.editedAt !== undefined && (
           <>
             {" · edited "}
@@ -192,7 +192,9 @@ export function ThreadPopup({
 
       {thread.comments.map((comment) => (
         <CommentView
-          key={comment.id}
+          // The user is part of the key, so switching user starts each comment
+          // afresh and an edit left open by the previous user is closed.
+          key={`${comment.id}:${currentUserId}`}
           comment={comment}
           now={now}
           editable={!thread.resolved && comment.authorId === currentUserId}

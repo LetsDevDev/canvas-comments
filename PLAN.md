@@ -9,7 +9,7 @@
 - [x] 1.5 Check part 1
 
 ## Part 2: additive, in this order
-- [ ] 2.1 The seed, three users, "You are"
+- [x] 2.1 The seed, three users, "You are"
 - [ ] 2.2 Saving, and the reset button
 - [ ] 2.3 Two tabs as two people
 - [ ] 2.4 Go to a pin
@@ -66,3 +66,9 @@
 - 1.5: a click made during the 200 ms the sidebar is sliding can place its pin a few pixels off. The click is converted with the canvas size read at that instant, which is slightly ahead of the camera. Seen in an automated check, not acted on.
 - 1.5: one rule for closing a popup: it closes when you leave it (Esc, a click on the canvas or on a pin) or when its pin is no longer shown. Nothing else closes it. This replaces "on resolve the popup closes at once" from 1.4: resolving on All now leaves the popup open, read-only with Reopen; resolving on Open still closes it, because the pin leaves. A popup closed because its pin was hidden stays closed when the pin comes back.
 - 1.5: the border of the cards and the drawing is one canvas unit wide, so it grows with the zoom like the dots, and it never goes below 1 px on screen. Before, it was one pixel at every zoom.
+- 2.1: the seed is the three threads from the reference picture. The reply on the hex nut thread is not visible there; it is "Yes, 0.6 mm on both." from Anna.
+- 2.1: the seed's times count back from the moment the page loads, so every reload opens at "2 h ago" again until saving arrives in 2.2.
+- 2.1: "only the author can edit a comment" is now a tested rule in core, not only in the UI.
+- 2.1: switching user closes a draft and an open edit. A half-typed reply stays and is posted as the new user.
+- 2.1: "You are" is a native select. Its arrow and its open list are drawn by the browser, so they look different per browser. Checked in Chrome on a Mac only.
+- 2.1: with the sidebar closed there is no way to switch user.

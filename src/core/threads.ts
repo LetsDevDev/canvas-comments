@@ -44,10 +44,12 @@ export function addReply(threads: Thread[], threadId: string, reply: NewComment)
   );
 }
 
+// userId is who is making the edit. Only a comment's own author can edit it.
 export function editComment(
   threads: Thread[],
   threadId: string,
   commentId: string,
+  userId: string,
   text: string,
   editedAt: number,
 ): Thread[] {
@@ -59,8 +61,8 @@ export function editComment(
 
   const newText = text.trim();
   const current = target.comments.find((comment) => comment.id === commentId);
-  // Nothing to edit, or nothing changed: do not mark the comment as edited.
-  if (!current || current.text === newText) return threads;
+  // Nothing to edit, someone else's comment, or nothing changed: leave it as it is.
+  if (!current || current.authorId !== userId || current.text === newText) return threads;
 
   return threads.map((thread) =>
     thread === target

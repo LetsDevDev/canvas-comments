@@ -7,6 +7,8 @@ export type View = { width: number; height: number };
 // x, y: the canvas point at the centre of the view. zoom 1 means one canvas unit is one pixel.
 export type Camera = { x: number; y: number; zoom: number };
 
+export type User = { id: string; name: string };
+
 // x, y: the item's centre in canvas units.
 export type Item = {
   id: string;
